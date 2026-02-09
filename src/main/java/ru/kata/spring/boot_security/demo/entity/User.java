@@ -1,4 +1,4 @@
-package ru.kata.spring.boot_security.demo.entityes;
+package ru.kata.spring.boot_security.demo.entity;
 
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
@@ -6,6 +6,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import javax.persistence.*;
+import javax.validation.constraints.NotEmpty;
 import java.util.Collection;
 import java.util.Set;
 
@@ -18,13 +19,18 @@ public class User implements UserDetails {
     private Long id;
 
     @Column(name = "username")
+    @NotEmpty(message = "Имя пользователя не может быть пустым")
     private String userName;
 
     @Column(name = "password")
     private String password;
 
     @Column(name = "email")
+    @NotEmpty(message = "Email не может быть пустым")
     private String email;
+
+    @Transient // Это поле не сохраняется в БД
+    private String rawPassword;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @Fetch(FetchMode.JOIN)
@@ -43,6 +49,8 @@ public class User implements UserDetails {
         this.email = email;
         this.roles = roles;
     }
+
+    // Геттеры и сеттеры
 
     public Long getId() {
         return id;
@@ -77,6 +85,14 @@ public class User implements UserDetails {
         this.email = email;
     }
 
+    public String getRawPassword() {
+        return rawPassword;
+    }
+
+    public void setRawPassword(String rawPassword) {
+        this.rawPassword = rawPassword;
+    }
+
     public Set<Role> getRoles() {
         return roles;
     }
@@ -90,8 +106,7 @@ public class User implements UserDetails {
         return "User{" +
                 "id=" + id +
                 ", name='" + userName + '\'' +
-                ", lastName='" + password + '\'' +
-                ", age=" + email +
+                ", email='" + email + '\'' +
                 '}';
     }
 

@@ -4,7 +4,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import ru.kata.spring.boot_security.demo.entityes.User;
+import ru.kata.spring.boot_security.demo.entity.User;
 import ru.kata.spring.boot_security.demo.service.RoleService;
 import ru.kata.spring.boot_security.demo.service.UserService;
 
@@ -25,23 +25,21 @@ public class AdminController {
 
     @GetMapping
     public String showUserList(
-            @RequestParam(value = "editId", required = false) Long editId,
-            @RequestParam(value = "deleteId", required = false) Long deleteId,
-            Model model,
-            Principal principal) {
+            @RequestParam(value = "editUserId", required = false) Long editUserId,
+            Model model, Principal principal) {
 
         User authUser = userService.findUserByUsername(principal.getName());
         model.addAttribute("authUser", authUser);
         model.addAttribute("users", userService.findAll());
         model.addAttribute("allRoles", roleService.getRoles());
-        if (editId != null) {
-            User editUser = userService.findById(editId);
+
+        if (editUserId != null) {
+            User editUser = userService.findById(editUserId);
             model.addAttribute("editUser", editUser);
+        } else {
+            model.addAttribute("editUser", new User()); // Пустой объект
         }
-        if (deleteId != null) {
-            User deleteUser = userService.findById(deleteId);
-            model.addAttribute("deleteUser", deleteUser);
-        }
+
         return "admin";
     }
 
@@ -55,26 +53,30 @@ public class AdminController {
     }
 
     @PostMapping("/new")
-    public String createUser(@ModelAttribute("user") @Valid User user, BindingResult result) {
+    public String createUser(@ModelAttribute("user") @Valid User user, BindingResult result, Model model, Principal principal) {
         if (result.hasErrors()) {
+            User authUser = userService.findUserByUsername(principal.getName());
+            model.addAttribute("authUser", authUser);
+            model.addAttribute("allRoles", roleService.getRoles());
             return "new";
         }
         userService.save(user);
         return "redirect:/admin";
     }
 
-    @GetMapping("/edit/{id}")
-    public String editUser(@PathVariable("id") Long id, Model model, Principal principal) {
-        User authUser = userService.findUserByUsername(principal.getName());
-        model.addAttribute("authUser", authUser);
-        model.addAttribute("user", userService.findById(id));
-        model.addAttribute("users", userService.findAll());
-        model.addAttribute("allRoles", roleService.getRoles());
-        return "admin";
-    }
-
-    @PostMapping("/update")
-    public String updateUser(@ModelAttribute("editUser") User user) {
+    @PostMapping("/edit")
+    public String editUser(@ModelAttribute("editUser") @Valid User user,
+                           BindingResult result,
+                           Model model,
+                           Principal principal) {
+        if (result.hasErrors()) {
+            // Если есть ошибки валидации, возвращаемся на страницу с ошибками
+            User authUser = userService.findUserByUsername(principal.getName());
+            model.addAttribute("authUser", authUser);
+            model.addAttribute("users", userService.findAll());
+            model.addAttribute("allRoles", roleService.getRoles());
+            return "admin";
+        }
         userService.update(user);
         return "redirect:/admin";
     }
